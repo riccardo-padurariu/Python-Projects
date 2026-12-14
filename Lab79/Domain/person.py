@@ -39,8 +39,7 @@ class Person:
     """
 
     def __repr__(self):
-        return f"Person with ID {self.get_id()}, name {self.get_name()}, address {self.get_address()}"
+        return f"(Person with ID {self.get_id()}; name {self.get_name()}; address {self.get_address()})"
 
     def add_event(self, event):
-        self.get_events().append(event)
-
+        self.get_events().append(event.get_id())

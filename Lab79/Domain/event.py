@@ -48,14 +48,14 @@ class Event:
     """
 
     def __repr__(self):
-        return f"Event with ID {self.get_id()}, date {self.get_date()}, duration {self.get_duration()}, description {self.get_description()}"
+        return f"(Event with ID {self.get_id()}; date {self.get_date()}; duration {self.get_duration()}; description {self.get_description()})"
 
     def add_person(self, person):
-        self.get_subscribed_persons().append(person)
+        self.get_subscribed_persons().append(person.get_id())
 
     def exists(self, person_id):
         for person in self.get_subscribed_persons():
-            if person.get_id() == person_id:
+            if person == person_id:
                 return True
 
         return False

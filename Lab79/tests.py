@@ -1,17 +1,35 @@
-import os
-import sys
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from Domain.person import Person
-from Domain.event import Event
+from Lab79.Domain.person import Person
+from Lab79.Domain.event import Event
 from repository import Repository, PersonRepository, EventRepository
 from service import Service
 
 def create_person(i=1):
     return Person(str(i), f"Name{i} Surname{i}", f"Address{i}")
 
-
 def create_event(i=1, date="01/01/2099"):
     return Event(str(i), date, 60 + i, f"Description{i}")
+
+def test_merge_sort():
+    repository = Repository()
+    service = Service(repository)
+
+    person1 = Person("12353323","name1 surname1","address1")
+    person2 = Person("98134698", "name2 surname2", "address2")
+    person3 = Person("09432867", "name3 surname3", "address3")
+    person4 = Person("65759912", "name4 surname4", "address4")
+
+    service.get_repository().set_elements([person1,person4,person2,person3])
+
+    assert service.merge_sort([5,4,3,2,1]) == [1,2,3,4,5]
+    assert service.merge_sort([5,2,3,1,4]) == [1,2,3,4,5]
+    assert service.merge_sort([1,2,3,4,5]) == [1,2,3,4,5]
+    assert service.merge_sort([(1,5),(2,4),(3,3),(4,2),(5,1)], lambda x: x[1]) == [(5,1),(4,2),(3,3),(2,4),(1,5)]
+    assert service.merge_sort(service.get_repository().get_elements(), lambda x: x.get_name()) == [person1, person2, person3, person4]
+    assert service.merge_sort(service.get_repository().get_elements(), lambda x: x.get_id()) == [person3, person1, person4, person2]
+
+    assert service.merge_sort([(5,4),(5,3),(4,3),(4,5),(1,2)], lambda x: x[0], lambda x: x[1]) == [(1,2),(4,3),(4,5),(5,3),(5,4)]
+    assert service.merge_sort([(1,2),(4,3),(4,5),(5,3),(5,4)], lambda x: x[0], lambda x: x[1]) == [(1,2),(4,3),(4,5),(5,3),(5,4)]
+
 
 def test_person_getters():
     p = Person("1", "Ana Pop", "Cluj")
@@ -33,7 +51,7 @@ def test_person_add_event():
     p = create_person()
     e = create_event()
     p.add_event(e)
-    assert p.get_events() == [e]
+    assert p.get_events() == [e.get_id()]
 
 
 def test_person_str_and_repr():
@@ -67,7 +85,7 @@ def test_event_add_person_and_exists():
     p = create_person()
     assert not e.exists(p.get_id())
     e.add_person(p)
-    assert e.get_subscribed_persons() == [p]
+    assert e.get_subscribed_persons() == [p.get_id()]
     assert e.exists(p.get_id())
     assert not e.exists("999")
 
@@ -171,7 +189,7 @@ def test_person_repo_set_attribute_keeps_events():
     p.add_event(e)
     repo.add(p)
     repo.set_attribute("1", "name", "Maria Ionescu")
-    assert repo.get_element("1").get_events() == [e]
+    assert repo.get_element("1").get_events() == [e.get_id()]
 
 
 def test_person_repo_search_by_name():
@@ -214,7 +232,7 @@ def test_person_repo_add_event():
     repo.add(create_person(1))
     e = create_event(1)
     assert repo.add_event(e, "1") is True
-    assert repo.get_element("1").get_events() == [e]
+    assert repo.get_element("1").get_events() == [e.get_id()]
     assert repo.add_event(e, "404") is False
 
 
@@ -256,7 +274,7 @@ def test_event_repo_set_attribute_keeps_subscribed_persons():
     p.add_event(e)
     repo.add(e)
     repo.set_attribute("1", "date", "05/05/2099")
-    assert repo.get_element("1").get_subscribed_persons() == [p]
+    assert repo.get_element("1").get_subscribed_persons() == [p.get_id()]
 
 
 def test_event_repo_search_by_description():
@@ -403,9 +421,5 @@ def test_generate_rand_date_shape():
 def run_all():
     tests = [(name, fn) for name, fn in sorted(globals().items())
              if name.startswith("test_") and callable(fn)]
-    failed = []
     for name, fn in tests:
         fn()
-
-    print(f"\n{len(tests) - len(failed)}/{len(tests)} tests passed")
-    return not failed

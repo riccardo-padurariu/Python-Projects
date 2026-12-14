@@ -1,5 +1,6 @@
-from Domain.person import Person
-from Domain.event import Event
+from Lab79.Domain.person import Person
+from Lab79.Domain.event import Event
+
 
 class Repository:
     """
@@ -178,9 +179,131 @@ class EventRepository(Repository):
 
         return True, result_search
 
-    def add_event(self, event, person_id):
-        condition, index = self.exists_id(person_id)
+    def add_person(self, person, event_id):
+        condition, index = self.exists_id(event_id)
         if condition:
-            self.get_elements()[index].add_event(event)
+            self.get_elements()[index].add_event(person)
 
         return condition
+
+class FilePersonRepository(PersonRepository):
+    def __init__(self, file_name):
+        super().__init__()
+        self.__file_name = file_name
+
+    def get_file_name(self):
+        return self.__file_name
+
+    def read_from_file(self):
+        try:
+            with open(self.get_file_name(),"r") as file:
+                raw_data = file.readlines()
+                for line in raw_data:
+                    tokens = line.split("~")
+                    if tokens == ["\n"]:
+                        continue
+                    events = tokens[3][1:-2].split(", ")
+                    events = [events[1:-1] for events in events]
+                    cleaned_events = []
+                    for event in events:
+                        if event: cleaned_events.append(event)
+                    person = Person(tokens[2],tokens[0],tokens[1],cleaned_events)
+                    self.load_element(person)
+                self.update_history()
+            file.close()
+        except IOError as e:
+            print(f"Error opening the {self.get_file_name()}: {e}")
+
+    def write_to_file(self, person):
+        try:
+            with open(self.get_file_name(),"a") as file:
+                file.write(f"{person.get_name()}~{person.get_address()}~{person.get_id()}~{person.get_events()}\n")
+            file.close()
+        except IOError as e:
+            print(f"Error opening/writing in the {self.get_file_name()}: {e}")
+
+    def write_file(self):
+        try:
+            with open(self.get_file_name(), "w") as file:
+                for index,person in enumerate(self.get_elements()):
+                    if index < len(self.get_elements()) - 1:
+                        file.write(f"{person.get_name()}~{person.get_address()}~{person.get_id()}~{person.get_events()}\n")
+                    else:
+                        file.write(f"{person.get_name()}~{person.get_address()}~{person.get_id()}~{person.get_events()}\n")
+            file.close()
+        except IOError as e:
+            print(f"Error opening/writing in the {self.get_file_name()}: {e}")
+
+
+    def add(self, new_element):
+        """
+        Adding a new element
+        :param new_element: Person | Event
+        :return: None
+        """
+        self.update_history()
+        self.get_elements().append(new_element)
+        self.write_to_file(new_element)
+
+    def load_element(self, new_element):
+        self.get_elements().append(new_element)
+
+
+class FileEventRepository(EventRepository):
+    def __init__(self, file_name):
+        super().__init__()
+        self.__file_name = file_name
+
+    def get_file_name(self):
+        return self.__file_name
+
+    def read_from_file(self):
+        try:
+            with open(self.get_file_name(),"r") as file:
+                raw_data = file.readlines()
+                for line in raw_data:
+                    tokens = line.split("~")
+                    if tokens == ["\n"]:
+                        continue
+                    persons = tokens[4][1:-3].split(", ")
+                    persons = [person[1:-1] for person in persons]
+                    cleaned_persons = []
+                    for person in persons:
+                        if person: cleaned_persons.append(person)
+
+                    event = Event(tokens[0],tokens[1],tokens[2],tokens[3],cleaned_persons)
+                    self.load_element(event)
+                self.update_history()
+            file.close()
+        except IOError as e:
+            print(f"Error opening the {self.get_file_name()}: {e}")
+
+    def write_to_file(self, event):
+        try:
+            with open(self.get_file_name(),"a") as file:
+                file.write(f"{event.get_id()}~{event.get_date()}~{event.get_duration()}~{event.get_description()}~{event.get_subscribed_persons()}\n")
+            file.close()
+        except IOError as e:
+            print(f"Error opening/writing in the {self.get_file_name()}: {e}")
+
+    def write_file(self):
+        try:
+            with open(self.get_file_name(), "w") as file:
+                for event in self.get_elements():
+                    file.write(f"{event.get_id()}~{event.get_date()}~{event.get_duration()}~{event.get_description()}~{event.get_subscribed_persons()}\n")
+            file.close()
+        except IOError as e:
+            print(f"Error opening/writing in the {self.get_file_name()}: {e}")
+
+    def add(self, new_element):
+        """
+        Adding a new element
+        :param new_element: Person | Event
+        :return: None
+        """
+        self.update_history()
+        self.get_elements().append(new_element)
+        self.write_to_file(new_element)
+
+    def load_element(self, new_element):
+        self.get_elements().append(new_element)

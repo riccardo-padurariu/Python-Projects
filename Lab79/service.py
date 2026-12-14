@@ -2,6 +2,9 @@ import random
 from time import strftime, gmtime
 import math
 
+from Lab79.Domain.event import Event
+
+
 class Service:
     def __init__(self, repository):
         self.__repository = repository
@@ -78,8 +81,56 @@ class Service:
     def description(event):
         return event.get_description()
 
+    def merge_sort(self, elements, key1 = lambda x: x, key2 = lambda x: x, reverse = False):
+        if len(elements) <= 1:
+            return elements
+
+        mij = len(elements) // 2
+        left_el = self.merge_sort(elements[:mij], key1, key2, reverse)
+        right_el = self.merge_sort(elements[mij:], key1, key2, reverse)
+
+        new_arr = []
+        ind1 = 0
+        ind2 = 0
+        while ind1 < len(left_el) and ind2 < len(right_el):
+            if key1(left_el[ind1]) < key1(right_el[ind2]) or (key1(left_el[ind1]) == key1(right_el[ind2]) and key2(left_el[ind1]) < key2(right_el[ind2])):
+                new_arr.append(left_el[ind1])
+                ind1 += 1
+            else:
+                new_arr.append(right_el[ind2])
+                ind2 += 1
+
+        while ind1 < len(left_el):
+            new_arr.append(left_el[ind1])
+            ind1 += 1
+
+        while ind2 < len(right_el):
+            new_arr.append(right_el[ind2])
+            ind2 += 1
+
+        return new_arr
+
+
     def sort_by(self, event_list, criteria=None):
-        return sorted(event_list, key=criteria)
+        return self.merge_sort(event_list, key1=criteria)
+
+    def calculate_rec(self, max_persons = None, index = 0,max_events = -1):
+
+        if index >= len(self.get_repository().get_elements()):
+            return max_persons[0] if len(max_persons) == 1 else max_persons
+
+        person = self.get_repository().get_elements()[index]
+
+        if max_persons is None:
+            max_persons = []
+
+        if len(person.get_events()) > max_events:
+            max_events = len(person.get_events())
+            max_persons = [person]
+        elif len(person.get_events()) == max_events:
+            max_persons.append(person)
+
+        return self.calculate_rec(max_persons,index+1,max_events)
 
     def calculate(self):
         max_events = -1
@@ -106,6 +157,17 @@ class Service:
         rand_month = random.randrange(1, 12)
         rand_year = random.randrange(2026, 2035)
         return f"{rand_day}/{rand_month}/{rand_year}"
+
+    def get_no_participants_rec(self, result = None, index = 0):
+        if index >= len(self.get_repository().get_elements()):
+            return result
+
+        if result is None: result = []
+        event = self.get_repository().get_elements()[index]
+        if not event.get_subscribed_persons():
+            result.append(event)
+
+        return self.get_no_participants_rec(result, index+1)
 
     def get_no_participants(self):
         events = self.get_repository().get_elements()
